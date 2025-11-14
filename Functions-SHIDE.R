@@ -37,7 +37,7 @@ bound <- function(x, alpha=0.20) {
 # Two approaches implemented; 
 # k >= 3 is one necessary condition for theoretical analysis
 
-bound.opt <- function(x, k=3, c=1, 
+bound.opt <- function(x, k=3, 
                       alpha = 0.5,            # using median spacing
                       method.Psi=c("pilot.density", "normal.approx"))
 {
@@ -64,7 +64,7 @@ bound.opt <- function(x, k=3, c=1,
     f2_vals <- predict(spline_fit, x_grid, deriv = 2)$y
     Psi_hat <- trapz(x_grid, f2_vals^2)        # integrate using trapezoidal rule (requires library(pracma) or implement manually)
   } else stop("Wrong entry for method.Psi.")
-  const <- ((R.K * (1 + 1/c)) / (sigmaK^4 * Psi_hat))^(1/5)  
+  const <- (R.K / (sigmaK^4 * Psi_hat))^(1/5)  
   h.opt <- const * n^(-1/5) 
   
   # h_perc: NEAREST NEIGHBOR SPACING PERCENTILE
@@ -73,7 +73,7 @@ bound.opt <- function(x, k=3, c=1,
   d_alpha <- quantile(spacings, probs=alpha)
   f_hat_xalpha <- approx(pilot$x, pilot$y, xout = quantile(x, probs=alpha))$y 
   q_alpha <- -log(1 - alpha)
-  lambda_n <- n^(4/5) * ((R.K*(1+1/c))/(sigmaK^4 * Psi_hat))^(1/5) * (f_hat_xalpha / q_alpha)
+  lambda_n <- n^(4/5) * (R.K/(sigmaK^4 * Psi_hat))^(1/5) * (f_hat_xalpha / q_alpha)
   h.perc <- lambda_n * d_alpha
   details <- list(R.K=R.K, Psi.hat=Psi_hat, const=const, q_alpha=q_alpha, lambda_n=lambda_n) 
   return(list(h.opt=h.opt, h.perc=h.perc, details=details))
@@ -101,7 +101,7 @@ rNoise <- function(n, k=2, bound=1){
 
 shide <- function(x, LB=NULL, UB=NULL, 
                   m=10, k=3,  epsilon=1e-10, nonnegativity.correction=TRUE,  
-                  method.bound = c("opt", "perc"), c0=1, alpha=0.5,
+                  method.bound = c("opt", "perc"), alpha=0.5,
                   plot.it=FALSE, nclass=NULL,
                   bw = "SJ", kernel = "epanechnikov",    # KDE OPTIONS
                   ...) {
@@ -123,14 +123,14 @@ shide <- function(x, LB=NULL, UB=NULL,
   n <- length(x)
   if (is.infinite(LB) && is.infinite(UB)) {
     if (!is.null(method.bound)) {
-      Bound <- bound.opt(x, k=k, c=c0, alpha = alpha)
+      Bound <- bound.opt(x, k=k, alpha = alpha)
       bd <- ifelse(method.bound=="perc", Bound$h.perc, Bound$h.opt)
     } else bd <- bound(x, alpha=alpha) 
     x0 <- rep(x, m) + rNoise(n*m, k=k, bound=bd)
   } else if (is.finite(LB) && is.infinite(UB)) {
     x1 <- log(x - LB + epsilon) 
     if (!is.null(method.bound)) {
-      Bound <- bound.opt(x1, k=k, c=c0, alpha = alpha)
+      Bound <- bound.opt(x1, k=k, alpha = alpha)
       bd <- ifelse(method.bound=="perc", Bound$h.perc, Bound$h.opt)
     } else bd <- bound(x1, alpha=alpha) 
     x2 <- rep(x1, m) + rNoise(n*m, k=k, bound=bd)
@@ -138,7 +138,7 @@ shide <- function(x, LB=NULL, UB=NULL,
   } else if (is.infinite(LB) && is.finite(UB)) {
     x1 <- log(UB-x + epsilon) 
     if (!is.null(method.bound)) {
-      Bound <- bound.opt(x1, k=k, c=c0, alpha = alpha)
+      Bound <- bound.opt(x1, k=k, alpha = alpha)
       bd <- ifelse(method.bound=="perc", Bound$h.perc, Bound$h.opt)
     } else bd <- bound(x1, alpha=alpha) 
     x2 <- rep(x1, m) + rNoise(n*m, k=k, bound=bd)
@@ -147,7 +147,7 @@ shide <- function(x, LB=NULL, UB=NULL,
     x1 <- (x-LB+epsilon) / (UB-LB)
     x1 <- logit(x1) 
     if (!is.null(method.bound)) {
-      Bound <- bound.opt(x1, k=k, c=c0, alpha = alpha)
+      Bound <- bound.opt(x1, k=k, alpha = alpha)
       bd <- ifelse(method.bound=="perc", Bound$h.perc, Bound$h.opt)
     } else bd <- bound(x1, alpha=alpha) 
     x2 <- rep(x1, m) + rNoise(n*m, k=k, bound=bd)
